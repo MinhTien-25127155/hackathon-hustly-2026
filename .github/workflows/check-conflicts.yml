@@ -1,0 +1,20 @@
+name: Check Merge Conflicts
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  check-conflicts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label Merge Conflicts
+        uses: prince-chrismc/label-merge-conflicts-action@v4
+        with:
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          dirtyLabel: "conflicts"

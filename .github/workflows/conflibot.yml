@@ -1,0 +1,19 @@
+name: Conflibot
+
+on:
+  pull_request_target:
+
+permissions:
+  checks: write
+  contents: read
+  pull-requests: read
+
+jobs:
+  conflibot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Warn about potential conflicts
+        uses: wktk/conflibot@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
