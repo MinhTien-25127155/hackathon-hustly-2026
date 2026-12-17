@@ -6,6 +6,7 @@ on:
       - main
 
 permissions:
+  contents: read
   issues: write
   pull-requests: write
 
@@ -14,7 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Label Merge Conflicts
-        uses: prince-chrismc/label-merge-conflicts-action@v4
+        uses: prince-chrismc/label-merge-conflicts-action@v4.0.0
         with:
-          githubToken: ${{ secrets.GITHUB_TOKEN }}
-          dirtyLabel: "conflicts"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          conflict_label_name: "conflicts"
+          conflict_comment: ""
