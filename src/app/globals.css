@@ -1,0 +1,27 @@
+/* src/app/globals.css -- CSS / Tailwind v4 / HACK@HUSTLY visual tokens */
+@import "tailwindcss";
+
+:root {
+  --bg-deep: #071928;
+  --bg-surface: #0c253a;
+  --bg-elevated: #113049;
+  --border-cyan: #1e5272;
+  --accent-coral: #ff5a36;
+  --accent-coral-hover: #e94b28;
+  --accent-mint: #bde6f1;
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+}
+
+html,
+body {
+  background-color: var(--bg-deep);
+  color: var(--text-main);
+  min-height: 100%;
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.12), transparent 36%),
+    radial-gradient(circle at 88% 15%, rgba(255, 90, 54, 0.12), transparent 32%);
+}
