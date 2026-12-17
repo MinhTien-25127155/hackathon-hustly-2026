@@ -1,5 +1,5 @@
-// src/lib/card-canvas.ts -- TypeScript / 1200x630 PNG Team-Up Card renderer / browser Canvas
-
+// src/lib/card-canvas.ts -- TypeScript / 1200x630 PNG Team-Up Card renderer with real scannable QR code
+import QRCode from 'qrcode';
 import type { CommitmentLevel, TeamSizeLimit } from './types';
 
 export interface CardRenderData {
@@ -73,7 +73,19 @@ function wrapLines(
   return lines;
 }
 
-export function renderTeamCardToDataUrl(data: CardRenderData): string {
+export async function generateQrDataUrl(url: string, size = 180): Promise<string> {
+  return QRCode.toDataURL(url, {
+    width: size,
+    margin: 2,
+    errorCorrectionLevel: 'M',
+    color: {
+      dark: '#071928',
+      light: '#FFFFFF',
+    },
+  });
+}
+
+export async function renderTeamCardToDataUrl(data: CardRenderData): Promise<string> {
   const width = 1200;
   const height = 630;
   const canvas = document.createElement('canvas');
@@ -84,14 +96,14 @@ export function renderTeamCardToDataUrl(data: CardRenderData): string {
     throw new Error('Không khởi tạo được Canvas 2D để xuất ảnh.');
   }
 
-  // Deep navy background inspired by HACK@HUSTLY booklet
+  // Deep navy background matching HACK@HUSTLY booklet
   const bg = ctx.createLinearGradient(0, 0, width, height);
   bg.addColorStop(0, '#071928');
   bg.addColorStop(1, '#0d2b44');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
-  // Top & bottom subtle pixel accent stripes
+  // Top & bottom accent stripes
   const stripeW = 24;
   for (let x = 0; x < width; x += stripeW) {
     ctx.fillStyle = (x / stripeW) % 2 === 0 ? '#FF5A36' : '#38BDF8';
@@ -100,8 +112,8 @@ export function renderTeamCardToDataUrl(data: CardRenderData): string {
   }
 
   // Main outer frame
-  drawRoundedRect(ctx, 44, 38, width - 88, height - 76, 22);
-  ctx.fillStyle = 'rgba(13, 38, 60, 0.92)';
+  drawRoundedRect(ctx, 40, 34, width - 80, height - 68, 22);
+  ctx.fillStyle = 'rgba(13, 38, 60, 0.94)';
   ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
@@ -109,42 +121,42 @@ export function renderTeamCardToDataUrl(data: CardRenderData): string {
 
   // Competition pill
   const compLabel = (data.competition || 'HACK@HUSTLY 2026').toUpperCase();
-  ctx.font = '700 18px "Segoe UI", system-ui, sans-serif';
-  const compW = Math.min(460, ctx.measureText(compLabel).width + 40);
-  drawRoundedRect(ctx, 80, 72, compW, 38, 19);
+  ctx.font = '700 17px "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
+  const compW = Math.min(400, ctx.measureText(compLabel).width + 36);
+  drawRoundedRect(ctx, 74, 66, compW, 36, 18);
   ctx.fillStyle = '#BDE6F1';
   ctx.fill();
   ctx.fillStyle = '#071928';
-  ctx.fillText(compLabel, 100, 97);
+  ctx.fillText(compLabel, 92, 90);
 
   // Commitment badge
   const isTryhard = data.commitment === 'Tryhard';
   const badgeText = isTryhard ? 'TRYHARD' : 'TRẢI NGHIỆM';
-  const badgeW = ctx.measureText(badgeText).width + 38;
-  drawRoundedRect(ctx, 80 + compW + 16, 72, badgeW, 38, 19);
+  const badgeW = ctx.measureText(badgeText).width + 34;
+  drawRoundedRect(ctx, 74 + compW + 14, 66, badgeW, 36, 18);
   ctx.fillStyle = isTryhard ? '#FF5A36' : '#0EA5E9';
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(badgeText, 80 + compW + 35, 97);
+  ctx.fillText(badgeText, 74 + compW + 31, 90);
 
   // Slot pill on right
   const slotText = `TEAM ${data.currentMembers}/${data.maxMembers} · TÌM +${Math.max(1, data.maxMembers - data.currentMembers)}`;
-  ctx.font = '700 18px "Consolas", monospace';
-  const slotW = ctx.measureText(slotText).width + 36;
-  drawRoundedRect(ctx, width - 80 - slotW, 72, slotW, 38, 12);
+  ctx.font = '700 17px "JetBrains Mono", "Consolas", monospace';
+  const slotW = ctx.measureText(slotText).width + 32;
+  drawRoundedRect(ctx, width - 74 - slotW, 66, slotW, 36, 12);
   ctx.fillStyle = 'rgba(255, 90, 54, 0.16)';
   ctx.fill();
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = '#FF5A36';
   ctx.stroke();
   ctx.fillStyle = '#FF8A6B';
-  ctx.fillText(slotText, width - 80 - slotW + 18, 97);
+  ctx.fillText(slotText, width - 74 - slotW + 16, 90);
 
   // Team Name
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 48px "Segoe UI", system-ui, sans-serif';
-  const nameLines = wrapLines(ctx, data.name || 'Tên đội của bạn', 1020, 1);
-  ctx.fillText(nameLines[0], 80, 174);
+  ctx.font = '800 44px "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
+  const nameLines = wrapLines(ctx, data.name || 'Tên đội của bạn', 800, 1);
+  ctx.fillText(nameLines[0], 74, 162);
 
   // Missing roles headline
   const missingText =
@@ -152,95 +164,142 @@ export function renderTeamCardToDataUrl(data: CardRenderData): string {
       ? `ĐANG TÌM: ${data.missingRoles.join(' · ')}`
       : 'ĐANG TÌM ĐỒNG ĐỘI PHÙ HỢP';
   ctx.fillStyle = '#FF6B47';
-  ctx.font = '700 24px "Segoe UI", system-ui, sans-serif';
-  const roleLines = wrapLines(ctx, missingText, 1020, 1);
-  ctx.fillText(roleLines[0], 80, 218);
+  ctx.font = '700 22px "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
+  const roleLines = wrapLines(ctx, missingText, 800, 1);
+  ctx.fillText(roleLines[0], 74, 202);
 
-  // Left card: Team info & skills
-  drawRoundedRect(ctx, 80, 248, 520, 224, 16);
-  ctx.fillStyle = 'rgba(7, 25, 40, 0.72)';
+  // Left card: Team info & skills (x=74, w=412)
+  drawRoundedRect(ctx, 74, 232, 412, 238, 16);
+  ctx.fillStyle = 'rgba(7, 25, 40, 0.78)';
   ctx.fill();
   ctx.lineWidth = 1;
   ctx.strokeStyle = 'rgba(189, 230, 241, 0.25)';
   ctx.stroke();
 
   ctx.fillStyle = '#7DD3FC';
-  ctx.font = '700 16px "Consolas", monospace';
-  ctx.fillText('TEAM HIỆN CÓ', 104, 282);
+  ctx.font = '700 14px "JetBrains Mono", "Consolas", monospace';
+  ctx.fillText('TEAM HIỆN CÓ', 96, 264);
 
   ctx.fillStyle = '#E2E8F0';
-  ctx.font = '500 20px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '500 18px "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
   const summaryLines = wrapLines(
     ctx,
     data.currentTeamSummary || '2 thành viên đang sẵn sàng build sản phẩm.',
-    472,
+    368,
     2
   );
   summaryLines.forEach((line, idx) => {
-    ctx.fillText(line, 104, 314 + idx * 28);
+    ctx.fillText(line, 96, 294 + idx * 26);
   });
 
   ctx.fillStyle = '#7DD3FC';
-  ctx.font = '700 16px "Consolas", monospace';
-  ctx.fillText('KỸ NĂNG CẦN TÌM', 104, 392);
+  ctx.font = '700 14px "JetBrains Mono", "Consolas", monospace';
+  ctx.fillText('KỸ NĂNG ƯU TIÊN', 96, 368);
 
-  const skills = (data.requiredSkills.length > 0 ? data.requiredSkills : ['Chủ động', 'Đúng deadline']).slice(0, 5);
-  let chipX = 104;
-  let chipY = 412;
-  ctx.font = '600 16px "Segoe UI", system-ui, sans-serif';
+  const skills = (
+    data.requiredSkills.length > 0 ? data.requiredSkills : ['Chủ động', 'Đúng deadline']
+  ).slice(0, 5);
+  let chipX = 96;
+  let chipY = 384;
+  ctx.font = '600 15px "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
   for (const skill of skills) {
-    const chipW = ctx.measureText(skill).width + 24;
-    if (chipX + chipW > 576) {
-      chipX = 104;
+    const chipW = Math.min(180, ctx.measureText(skill).width + 22);
+    if (chipX + chipW > 466) {
+      chipX = 96;
       chipY += 36;
-      if (chipY > 448) break;
+      if (chipY > 426) break;
     }
-    drawRoundedRect(ctx, chipX, chipY, chipW, 30, 8);
+    drawRoundedRect(ctx, chipX, chipY, chipW, 28, 8);
     ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
     ctx.fill();
     ctx.fillStyle = '#BAE6FD';
-    ctx.fillText(skill, chipX + 12, chipY + 20);
-    chipX += chipW + 10;
+    ctx.fillText(skill, chipX + 11, chipY + 19);
+    chipX += chipW + 8;
   }
 
-  // Right card: 2 screening questions
-  drawRoundedRect(ctx, 624, 248, 496, 224, 16);
-  ctx.fillStyle = 'rgba(7, 25, 40, 0.72)';
+  // Middle card: 2 screening questions (x=504, w=404)
+  drawRoundedRect(ctx, 504, 232, 404, 238, 16);
+  ctx.fillStyle = 'rgba(7, 25, 40, 0.78)';
   ctx.fill();
   ctx.lineWidth = 1;
   ctx.strokeStyle = 'rgba(255, 90, 54, 0.35)';
   ctx.stroke();
 
   ctx.fillStyle = '#FF8A6B';
-  ctx.font = '700 16px "Consolas", monospace';
-  ctx.fillText('2 CÂU HỎI LỌC NHANH KHI ỨNG TUYỂN', 648, 282);
+  ctx.font = '700 14px "JetBrains Mono", "Consolas", monospace';
+  ctx.fillText('2 CÂU HỎI LỌC NHANH', 526, 264);
 
   ctx.fillStyle = '#F8FAFC';
-  ctx.font = '500 18px "Segoe UI", system-ui, sans-serif';
-  const q1Lines = wrapLines(ctx, `1. ${data.screeningQuestions[0] || 'Bạn mạnh nhất mảng nào?'}`, 448, 2);
+  ctx.font = '500 16px "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
+  const q1Lines = wrapLines(
+    ctx,
+    `1. ${data.screeningQuestions[0] || 'Bạn mạnh nhất mảng nào?'}`,
+    360,
+    3
+  );
   q1Lines.forEach((line, idx) => {
-    ctx.fillText(line, 648, 316 + idx * 25);
+    ctx.fillText(line, 526, 294 + idx * 23);
   });
 
-  const q2Lines = wrapLines(ctx, `2. ${data.screeningQuestions[1] || 'Bạn rảnh khung giờ nào để cùng build?'}`, 448, 2);
+  const q2Lines = wrapLines(
+    ctx,
+    `2. ${data.screeningQuestions[1] || 'Bạn rảnh khung giờ nào để cùng build?'}`,
+    360,
+    3
+  );
   q2Lines.forEach((line, idx) => {
-    ctx.fillText(line, 648, 392 + idx * 25);
+    ctx.fillText(line, 526, 384 + idx * 23);
   });
+
+  // Right card: Real scannable QR code (x=926, w=200)
+  drawRoundedRect(ctx, 926, 232, 200, 238, 16);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#FF5A36';
+  ctx.stroke();
+
+  const qrCanvas = document.createElement('canvas');
+  await QRCode.toCanvas(qrCanvas, data.joinUrl, {
+    width: 168,
+    margin: 1,
+    errorCorrectionLevel: 'M',
+    color: {
+      dark: '#071928',
+      light: '#FFFFFF',
+    },
+  });
+  ctx.drawImage(qrCanvas, 942, 246, 168, 168);
+
+  ctx.fillStyle = '#071928';
+  ctx.font = '800 13px "JetBrains Mono", "Consolas", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('QUÉT QR ỨNG TUYỂN', 1026, 438);
+  ctx.fillStyle = '#FF5A36';
+  ctx.font = '700 12px "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('30 giây · không inbox lặp', 1026, 458);
+  ctx.textAlign = 'left';
 
   // Footer CTA bar
-  drawRoundedRect(ctx, 80, 496, 1040, 62, 14);
+  drawRoundedRect(ctx, 74, 492, 1052, 66, 14);
   ctx.fillStyle = '#FF5A36';
   ctx.fill();
 
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 20px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('ỨNG TUYỂN TRỰC TIẾP · KHÔNG CẦN INBOX HỎI LẶP:', 106, 534);
+  ctx.font = '800 19px "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('ỨNG TUYỂN TRỰC TIẾP TẠI:', 98, 531);
 
-  ctx.font = '700 19px "Consolas", monospace';
+  ctx.font = '700 18px "JetBrains Mono", "Consolas", monospace';
   const shortUrl = data.joinUrl.replace(/^https?:\/\//, '');
-  const urlLines = wrapLines(ctx, shortUrl, 440, 1);
+  const urlLines = wrapLines(ctx, shortUrl, 520, 1);
   ctx.fillStyle = '#071928';
-  ctx.fillText(urlLines[0], 640, 534);
+  ctx.fillText(urlLines[0], 392, 531);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.font = '700 14px "JetBrains Mono", "Consolas", monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText('hustlyspace.com · Pool 2.0', 1102, 531);
+  ctx.textAlign = 'left';
 
   return canvas.toDataURL('image/png');
 }

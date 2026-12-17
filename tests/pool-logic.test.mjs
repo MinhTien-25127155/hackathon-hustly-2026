@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { INITIAL_MOCK_TEAMS } from '../src/lib/mock-teams.ts';
 import {
+  attachApplicationAiFit,
   buildNewTeam,
   computePoolStats,
   decideApplication,
@@ -121,4 +122,23 @@ test('create -> apply -> accept auto-locks Full and closes remaining pending app
     true
   );
   assert.ok(blocked.error);
+});
+
+test('attachApplicationAiFit attaches AI Fit Brief without mutating other applications', () => {
+  const fit = {
+    fitScore: 91,
+    strength: 'Đúng kỹ năng Gemini API & Next.js.',
+    riskOrFollowUp: 'Hỏi thêm link repo demo gần nhất.',
+    antiGhostFlag: 'low',
+    mode: 'fallback',
+  };
+  const next = attachApplicationAiFit(
+    INITIAL_MOCK_TEAMS,
+    'rocket-shippers',
+    'app-seed-01',
+    fit
+  );
+  const target = next.find((t) => t.slug === 'rocket-shippers');
+  assert.equal(target?.applications[0]?.aiFit?.fitScore, 91);
+  assert.equal(target?.applications[0]?.aiFit?.antiGhostFlag, 'low');
 });

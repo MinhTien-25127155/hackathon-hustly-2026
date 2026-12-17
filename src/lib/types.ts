@@ -6,6 +6,25 @@ export type TeamSizeLimit = 2 | 3;
 
 export type ApplicationStatus = 'pending' | 'accepted' | 'rejected' | 'closed';
 
+export type StorageMode = 'supabase' | 'local';
+
+export type AntiGhostRisk = 'low' | 'medium' | 'high';
+
+export interface ApplicationAiFit {
+  fitScore: number;
+  strength: string;
+  riskOrFollowUp: string;
+  antiGhostFlag: AntiGhostRisk;
+  mode: 'gemini' | 'fallback';
+}
+
+export interface SoloMatchRecommendation {
+  slug: string;
+  teamName: string;
+  matchScore: number;
+  reason: string;
+}
+
 export interface QuickAccount {
   name: string;
   contact: string;
@@ -20,6 +39,7 @@ export interface TeamApplication {
   answers: [string, string];
   status: ApplicationStatus;
   submittedAt: string;
+  aiFit?: ApplicationAiFit;
 }
 
 export interface Team {

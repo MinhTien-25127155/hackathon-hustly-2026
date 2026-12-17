@@ -1,14 +1,16 @@
-// src/app/pool/page.tsx -- TypeScript / Screen 3: Pool 2.0 (Teams tab only) / Next.js client
+// src/app/pool/page.tsx -- TypeScript / Screen 3: Pool 2.0 (Teams tab only) + AI Solo Match Top 3
 'use client';
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   ArrowUpRight,
+  Compass,
   Flame,
   Lock,
   Plus,
   Search,
+  Sparkles,
   ToggleLeft,
   ToggleRight,
   Users,
@@ -21,7 +23,18 @@ import {
   isTeamFull,
 } from '@/lib/pool-logic';
 import { useDemoStore } from '@/lib/store';
-import type { CommitmentLevel, PoolFilter, TeamSizeLimit } from '@/lib/types';
+import type {
+  CommitmentLevel,
+  PoolFilter,
+  SoloMatchRecommendation,
+  TeamSizeLimit,
+} from '@/lib/types';
+
+const SAMPLE_SOLO_INTROS = [
+  'Mình năm 2 mạnh Figma + làm slide pitch, rảnh tối 18–19/12, muốn đánh giải Tryhard.',
+  'Mình code Frontend Next.js & Tailwind nhanh, từng deploy Vercel, muốn vào đội 3 người tryhard.',
+  'Mình học Kinh tế thích nghiên cứu sản phẩm & phỏng vấn user, tìm đội gọn nhẹ Trải nghiệm.',
+];
 
 export default function PoolPage() {
   const { teams, registrationOpen, setRegistrationOpen } = useDemoStore();
@@ -33,6 +46,13 @@ export default function PoolPage() {
     query: '',
   });
 
+  // AI Touchpoint 3: Solo Match Top 3
+  const [soloIntro, setSoloIntro] = useState(SAMPLE_SOLO_INTROS[0]);
+  const [matchLoading, setMatchLoading] = useState(false);
+  const [matchMode, setMatchMode] = useState<'gemini' | 'fallback' | null>(null);
+  const [recommendations, setRecommendations] = useState<SoloMatchRecommendation[]>([]);
+  const [matchError, setMatchError] = useState<string | null>(null);
+
   // Single source of truth for all stats & filter counts
   const stats = useMemo(
     () => computePoolStats(teams, registrationOpen),
@@ -43,6 +63,58 @@ export default function PoolPage() {
     () => filterAndSortTeams(teams, filter, registrationOpen),
     [teams, filter, registrationOpen]
   );
+
+  const recruitingTeams = useMemo(
+    () => teams.filter((t) => canAcceptApplications(t, registrationOpen)),
+    [teams, registrationOpen]
+  );
+
+  async function handleSoloMatch(e: React.FormEvent) {
+    e.preventDefault();
+    setMatchError(null);
+    if (!registrationOpen || recruitingTeams.length === 0) {
+      setRecommendations([]);
+      setMatchError('Hiện không còn đội đang mở nhận đơn (giải đã đóng đăng ký hoặc tất cả đã Full).');
+      return;
+    }
+    if (!soloIntro.trim()) {
+      setMatchError('Hãy nhập 1 câu giới thiệu kỹ năng & mục tiêu của bạn.');
+      return;
+    }
+
+    setMatchLoading(true);
+    try {
+      const res = await fetch('/api/ai/match', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          intro: soloIntro.trim(),
+          teams: recruitingTeams.map((t) => ({
+            slug: t.slug,
+            name: t.name,
+            currentTeamSummary: t.currentTeamSummary,
+            currentMembers: t.currentMembers,
+            maxMembers: t.maxMembers,
+            missingRoles: t.missingRoles,
+            requiredSkills: t.requiredSkills,
+            commitment: t.commitment,
+            note: t.note,
+          })),
+        }),
+      });
+      if (!res.ok) throw new Error('Không chạy được AI Solo Match.');
+      const data = (await res.json()) as {
+        recommendations: SoloMatchRecommendation[];
+        mode: 'gemini' | 'fallback';
+      };
+      setRecommendations(data.recommendations);
+      setMatchMode(data.mode);
+    } catch {
+      setMatchError('Không thể gọi AI Solo Match lúc này, bạn hãy dùng bộ lọc bên dưới.');
+    } finally {
+      setMatchLoading(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -61,7 +133,8 @@ export default function PoolPage() {
             HACK@HUSTLY 2026 — Pool 2.0
           </h1>
           <p className="mt-1 text-sm text-slate-300">
-            Sửa đúng 3 lỗi của web gốc: thẻ đội đủ thông tin, bộ lọc chuẩn <strong className="text-white">2–3 người</strong> đồng bộ 1 nguồn số liệu, và tắt sạch slot trống ảo khi đóng đăng ký.
+            Sửa đúng 3 lỗi của web gốc: thẻ đội đủ thông tin, bộ lọc chuẩn{' '}
+            <strong className="text-white">2–3 người</strong> đồng bộ 1 nguồn số liệu, và tắt sạch slot trống ảo khi đóng đăng ký.
           </p>
         </div>
 
@@ -69,7 +142,7 @@ export default function PoolPage() {
         <div className="flex flex-col items-end gap-2">
           <button
             type="button"
-            onClick={() => setRegistrationOpen(!registrationOpen)}
+            onClick={() => void setRegistrationOpen(!registrationOpen)}
             className={`inline-flex items-center gap-2.5 rounded-xl border px-4 py-2.5 text-xs font-bold transition sm:text-sm ${
               registrationOpen
                 ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
@@ -98,7 +171,9 @@ export default function PoolPage() {
           <div className="flex items-center gap-2">
             <Lock className="h-4 w-4 shrink-0 text-rose-400" />
             <span>
-              <strong>Giải đã Đóng đăng ký:</strong> Toàn bộ slot trống ảo đã tự tắt (<strong>0 slot mở</strong>), khóa nút ứng tuyển và giữ các đội <code className="font-mono">Full</code> ở cuối danh sách.
+              <strong>Giải đã Đóng đăng ký:</strong> Toàn bộ slot trống ảo đã tự tắt (
+              <strong>0 slot mở</strong>), khóa nút ứng tuyển và giữ các đội{' '}
+              <code className="font-mono">Full</code> ở cuối danh sách.
             </span>
           </div>
         </div>
@@ -145,6 +220,96 @@ export default function PoolPage() {
             Tự đẩy xuống cuối
           </div>
         </div>
+      </section>
+
+      {/* AI Touchpoint 3: Solo Match Top 3 */}
+      <section className="rounded-2xl border border-[#38bdf8]/45 bg-gradient-to-r from-[#0c253a] to-[#0f2f4a] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#38bdf8] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#071928]">
+              <Compass className="h-3 w-3" />
+              ĐIỂM CHẠM AI #3 · AI SOLO MATCH
+            </span>
+            <h2 className="text-sm font-extrabold text-white sm:text-base">
+              Đi lẻ (Solo)? Gõ 1 câu giới thiệu → AI xếp hạng Top 3 đội hợp nhất
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {SAMPLE_SOLO_INTROS.map((sample, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setSoloIntro(sample)}
+                className="rounded-lg border border-[#1e5272] bg-[#071928]/80 px-2.5 py-1 text-[11px] font-semibold text-[#bde6f1] transition hover:border-[#ff5a36] hover:text-white"
+              >
+                Mẫu Solo #{idx + 1}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <form onSubmit={(e) => void handleSoloMatch(e)} className="mt-3 flex flex-col gap-2.5 sm:flex-row">
+          <input
+            type="text"
+            value={soloIntro}
+            onChange={(e) => setSoloIntro(e.target.value)}
+            placeholder="VD: Mình biết Figma + thuyết trình, rảnh tối 18-19/12, muốn tìm đội Tryhard đánh giải..."
+            className="flex-1 rounded-xl border border-[#1e5272] bg-[#071928] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#ff5a36]"
+          />
+          <button
+            type="submit"
+            disabled={matchLoading || !registrationOpen}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#ff5a36] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#e94b28] disabled:opacity-50 sm:text-sm"
+          >
+            <Sparkles className="h-4 w-4" />
+            {matchLoading ? 'AI đang xếp hạng...' : 'Tìm Top 3 đội hợp nhất'}
+          </button>
+        </form>
+
+        {matchError && (
+          <p className="mt-2.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+            {matchError}
+          </p>
+        )}
+
+        {recommendations.length > 0 && registrationOpen && (
+          <div className="mt-4 space-y-2">
+            <div className="flex items-center justify-between font-mono text-[11px] text-[#7dd3fc]">
+              <span>TOP 3 ĐỘI PHÙ HỢP NHẤT CHO BẠN</span>
+              <span>{matchMode === 'gemini' ? 'GEMINI LIVE' : 'LOCAL FALLBACK'}</span>
+            </div>
+            <div className="grid gap-3 md:grid-cols-3">
+              {recommendations.map((rec, idx) => (
+                <div
+                  key={rec.slug}
+                  className="flex flex-col justify-between rounded-xl border border-[#ff5a36]/40 bg-[#071928]/90 p-3.5"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-extrabold text-[#ff8a6b]">
+                        #{idx + 1} · {rec.teamName}
+                      </span>
+                      <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-300">
+                        {rec.matchScore}% KHỚP
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
+                      {rec.reason}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/join/${rec.slug}`}
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#38bdf8] hover:text-white"
+                  >
+                    <span>Mở thẻ &amp; Ứng tuyển ngay</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Filter Bar (strictly 2-3 team size, no dead 4/10 option) */}

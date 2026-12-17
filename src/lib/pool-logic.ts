@@ -1,6 +1,7 @@
 // src/lib/pool-logic.ts -- TypeScript / pure pool & application rules / shared / HACK@HUSTLY
 
 import type {
+  ApplicationAiFit,
   CreateTeamInput,
   PoolFilter,
   PoolStats,
@@ -228,6 +229,23 @@ export function decideApplication(
         if (becomesFull && a.status === 'pending') return { ...a, status: 'closed' };
         return a;
       }),
+    };
+  });
+}
+
+export function attachApplicationAiFit(
+  teams: Team[],
+  slug: string,
+  applicationId: string,
+  aiFit: ApplicationAiFit
+): Team[] {
+  return teams.map((team) => {
+    if (team.slug !== slug) return team;
+    return {
+      ...team,
+      applications: team.applications.map((a) =>
+        a.id === applicationId ? { ...a, aiFit } : a
+      ),
     };
   });
 }

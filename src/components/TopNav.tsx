@@ -3,12 +3,19 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { RotateCcw, Sparkles, Users, Link2 } from 'lucide-react';
+import { Database, Link2, RefreshCw, RotateCcw, Sparkles, Users } from 'lucide-react';
 import { useDemoStore } from '@/lib/store';
 
 export function TopNav() {
   const pathname = usePathname();
-  const { teams, registrationOpen, resetDemo } = useDemoStore();
+  const {
+    teams,
+    registrationOpen,
+    storageMode,
+    syncing,
+    refreshPool,
+    resetDemo,
+  } = useDemoStore();
 
   const latestSlug = teams[0]?.slug ?? 'rocket-shippers';
 
@@ -39,7 +46,7 @@ export function TopNav() {
   return (
     <header className="sticky top-0 z-30 border-b border-[#1e5272]/70 bg-[#071928]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <Link
             href="/pool"
             className="flex items-center gap-2 rounded-lg border border-[#38bdf8]/40 bg-[#0c253a] px-3 py-1.5 font-mono text-xs font-bold tracking-wide text-[#bde6f1] transition hover:border-[#ff5a36]"
@@ -55,6 +62,21 @@ export function TopNav() {
             }`}
           >
             {registrationOpen ? 'ĐANG MỞ ĐĂNG KÝ' : 'ĐÃ ĐÓNG ĐĂNG KÝ'}
+          </span>
+          <span
+            title={
+              storageMode === 'supabase'
+                ? 'Đang đồng bộ thời gian thực qua Supabase Postgres (hỗ trợ 2 thiết bị)'
+                : 'Chế độ local demo (thêm SUPABASE env để đồng bộ nhiều thiết bị)'
+            }
+            className={`hidden items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold lg:inline-flex ${
+              storageMode === 'supabase'
+                ? 'border border-sky-400/40 bg-sky-500/15 text-sky-200'
+                : 'border border-slate-700 bg-slate-900/70 text-slate-400'
+            }`}
+          >
+            <Database className="h-3 w-3" />
+            {storageMode === 'supabase' ? 'SUPABASE LIVE' : 'LOCAL DEMO'}
           </span>
         </div>
 
@@ -78,15 +100,28 @@ export function TopNav() {
           })}
         </nav>
 
-        <button
-          type="button"
-          onClick={resetDemo}
-          title="Đưa dữ liệu mô phỏng về 15 đội ban đầu"
-          className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">Reset demo</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void refreshPool()}
+            disabled={syncing}
+            title="Đồng bộ dữ liệu mới nhất"
+            className="flex items-center gap-1 rounded-lg border border-[#1e5272] bg-[#0c253a] px-2.5 py-1.5 text-xs font-medium text-[#bde6f1] transition hover:border-[#38bdf8] hover:text-white disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+            <span className="hidden xl:inline">Đồng bộ</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void resetDemo()}
+            title="Đưa dữ liệu mô phỏng về 15 đội ban đầu"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Reset demo</span>
+          </button>
+        </div>
       </div>
     </header>
   );
