@@ -72,7 +72,7 @@ export default function CreateCardPage() {
   const missingRoles = useMemo(
     () =>
       missingRolesText
-        .split(/[,/·]/)
+        .split(/[,;·]/)
         .map((item) => item.trim())
         .filter(Boolean),
     [missingRolesText]

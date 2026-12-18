@@ -471,7 +471,10 @@ export default function JoinTeamPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={signOutQuick}
+                    onClick={() => {
+                      signOutQuick();
+                      setSubmitState({ done: false });
+                    }}
                     className="font-semibold text-slate-300 hover:text-white hover:underline"
                   >
                     Đổi tài khoản
