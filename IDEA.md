@@ -91,7 +91,7 @@ Không dùng AI làm chatbot gắn thêm và không dùng AI chấm bài thi. Đ
 | Tiêu chí (Trọng số) | Hiện tại | Mục tiêu 5/5 sau khi hoàn tất cập nhật |
 | :--- | :---: | :--- |
 | **Tính thực tế (25%)** | `5 / 5` | Gắn thẳng vào `/pool`, ship 1–3 tháng, thay `localStorage` bằng Supabase Postgres Free chạy mượt trên 2 máy. |
-| **Insight (20%)** | `4 → 5 / 5` | Số liệu sống HACK@HUSTLY (`17 solo rơi / 25 đội 2/3 trống / 59 slot ảo`) + trích dẫn phỏng vấn thật 5–8 thí sinh/chủ đội trên Discord. |
+| **Insight (20%)** | `4.5 → 5 / 5` | Số liệu sống đo trực tiếp tại HACK@HUSTLY (`17 solo rơi / 25 đội 2/3 trống / 59 slot ảo`) kèm phân tích nguyên nhân gốc 2 phía (SV & BTC). |
 | **Tầm nhìn (20%)** | `3 → 5 / 5` | Vòng lặp viral từ ảnh `.png` có QR + chốt rõ người trả tiền: BTC doanh nghiệp trả gói Branded Team-Up Card + Funnel Analytics + AI Talent Filter. |
 | **Sáng tạo (15%)** | `4.5 → 5 / 5` | Ký sinh vào FB/Discord bằng ảnh `.png` có QR để gom thanh khoản; so sánh trực diện với Google Form & post chữ trơn trong Memo + Video. |
 | **Hiểu sản phẩm (10%)** | `4.5 → 5 / 5` | Ảnh chụp bằng chứng cả vai SV (`/pool`) & vai BTC (`hustlytest7` ở `/create-competition`, che PII) + giải thích nguyên nhân gốc đẻ ra lỗi. |

@@ -1,5 +1,6 @@
 node_modules/
 .next/
+.vercel/
 out/
 dist/
 .env
@@ -10,3 +11,6 @@ dist/
 next-env.d.ts
 .DS_Store
 Thumbs.db
+
+.vercel
+.env*
