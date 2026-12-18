@@ -280,25 +280,33 @@ export async function renderTeamCardToDataUrl(data: CardRenderData): Promise<str
   ctx.fillText('30 giây · không inbox lặp', 1026, 458);
   ctx.textAlign = 'left';
 
-  // Footer CTA bar
+  // Footer CTA bar (dynamically bounded so long Vercel URLs never collide with right watermark)
   drawRoundedRect(ctx, 74, 492, 1052, 66, 14);
   ctx.fillStyle = '#FF5A36';
   ctx.fill();
 
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 19px "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('ỨNG TUYỂN TRỰC TIẾP TẠI:', 98, 531);
+  const watermarkText = 'hustlyspace.com · Pool 2.0';
+  ctx.font = '700 14px "JetBrains Mono", "Consolas", monospace';
+  const watermarkWidth = ctx.measureText(watermarkText).width;
+  const watermarkX = 1102;
 
-  ctx.font = '700 18px "JetBrains Mono", "Consolas", monospace';
+  const ctaPrefix = 'ỨNG TUYỂN:';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '800 17px "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(ctaPrefix, 98, 531);
+  const urlX = 98 + Math.ceil(ctx.measureText(ctaPrefix).width) + 14;
+  const maxUrlWidth = Math.max(240, watermarkX - watermarkWidth - urlX - 24);
+
+  ctx.font = '700 16px "JetBrains Mono", "Consolas", monospace';
   const shortUrl = data.joinUrl.replace(/^https?:\/\//, '');
-  const urlLines = wrapLines(ctx, shortUrl, 520, 1);
+  const urlLines = wrapLines(ctx, shortUrl, maxUrlWidth, 1);
   ctx.fillStyle = '#071928';
-  ctx.fillText(urlLines[0], 392, 531);
+  ctx.fillText(urlLines[0], urlX, 531);
 
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
   ctx.font = '700 14px "JetBrains Mono", "Consolas", monospace';
   ctx.textAlign = 'right';
-  ctx.fillText('hustlyspace.com · Pool 2.0', 1102, 531);
+  ctx.fillText(watermarkText, watermarkX, 531);
   ctx.textAlign = 'left';
 
   return canvas.toDataURL('image/png');
