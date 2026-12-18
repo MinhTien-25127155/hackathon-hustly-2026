@@ -6,7 +6,7 @@ Prototype cải thiện luồng tìm đồng đội trên **hustlyspace** theo h
 2. `/join/[slug]` — **Điểm chạm AI #2**: Trang ứng tuyển từ FB/Discord (có nút **1-click điền mẫu cho BGK**) → gửi đơn về bảng duyệt chủ đội có **AI Fit Brief** (Fit Score 0–100% + điểm mạnh + cảnh báo lệch nhịp anti-ghost) → bấm **Chấp nhận** tự chốt `Full` và đóng toàn bộ đơn chờ.
 3. `/pool` — **Điểm chạm AI #3**: Pool 2.0 (chỉ giữ 1 tab `Teams`, 15 đội mô phỏng sạch PII) + thanh **AI Solo Match Top 3** (gõ 1 câu giới thiệu → xếp hạng 3 đội hợp nhất + 1 dòng lý do) + lọc chuẩn `2–3` người, số đếm 1 nguồn, nút gạt *Mở đăng ký ↔ Đóng đăng ký* tắt sạch slot ảo & đẩy đội `Full` xuống cuối.
 
-Xem đặc tả đầy đủ tại [IDEA.md](./IDEA.md) và bảng phân công tại [docs/TASK1.md](./docs/TASK1.md).
+Xem đặc tả đầy đủ tại [IDEA.md](./IDEA.md), bảng phân công tại [docs/TASK2.md](./docs/TASK2.md) (giai đoạn đầu ở [docs/TASK1.md](./docs/TASK1.md)) và đề bài gốc tại [HACK@HUSTLY-Booklet.pdf](./HACK@HUSTLY-Booklet.pdf).
 
 ## Cách chạy local
 
@@ -55,5 +55,5 @@ npm run build
 
 ## Link demo
 
-- Prototype: *(điền link Vercel sau khi deploy)*
+- Prototype: https://hackathon-hustly-2026.vercel.app
 - Repo: https://github.com/MinhTien-25127155/hackathon-hustly-2026
